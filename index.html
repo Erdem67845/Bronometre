@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bronemetre</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#d4af37">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <style>
+        * { -webkit-tap-highlight-color: transparent; outline: none; }
+        body { background-color: #121212; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+        input { user-select: text; -webkit-user-select: text; }
+        .phone { width: 100%; max-width: 400px; height: 100%; max-height: 800px; background-color: #000; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+        @media (min-width: 450px) and (min-height: 850px) { .phone { border-radius: 45px; height: 90vh; box-shadow: 0 25px 50px rgba(0,0,0,0.5), inset 0 0 0 8px #222; } .notch { display: block; } }
+        .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 150px; height: 30px; background-color: #000; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; z-index: 40; display: none; }
+        .screen { width: 100%; height: 100%; background-color: #000; color: #fff; display: none; flex-direction: column; align-items: center; box-sizing: border-box; position: absolute; top: 0; left: 0; z-index: 10; }
+        .active-screen { display: flex; z-index: 20; animation: fadeInScreen 0.3s ease; }
+        @keyframes fadeInScreen { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        .top-bar { width: 100%; height: 80px; display: flex; align-items: flex-end; padding: 0 20px 15px 20px; box-sizing: border-box; }
+        .back-btn { background: none; border: none; color: #d4af37; font-size: 18px; font-weight: bold; cursor: pointer; padding: 5px 10px; margin-left: -10px; }
+        .back-btn:active { opacity: 0.5; }
+        .home-screen { justify-content: center; }
+        .splash-text { color: #d4af37; font-size: clamp(2rem, 8vw, 3rem); letter-spacing: 4px; font-weight: 300; opacity: 0; position: absolute; animation: fadeInOut 4s ease-in-out forwards; }
+        @keyframes fadeInOut { 0% { opacity: 0; transform: scale(0.9); } 30% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1); } }
+        .menu-buttons { display: none; flex-direction: column; align-items: center; width: 100%; opacity: 0; transition: opacity 1s ease; }
+        .menu-btn { background-color: #1a3d1f; color: #4cd964; border: 2px solid #0f2613; padding: 15px 40px; border-radius: 30px; font-size: 18px; font-weight: bold; cursor: pointer; width: 70%; margin-bottom: 18px; transition: transform 0.2s; }
+        .menu-btn.timer { background-color: #1a2a3a; color: #4ca1d9; border: 2px solid #0f1826; }
+        .menu-btn.todo { background-color: #1a1a1a; color: #d4af37; border: 2px solid #333; }
+        .menu-btn.calc { background-color: #1a1a1a; color: #fff; border: 2px solid #555; }
+        .menu-btn.settings { background-color: #1a1a1a; color: #aaa; border: 2px solid #333; }
+        .menu-btn:active { transform: scale(0.95); }
+        .stopwatch-content { flex: 1; display: flex; flex-direction: column; align-items: center; width: 100%; padding-bottom: 20px; }
+        .time-display { font-size: clamp(3rem, 14vw, 4.5rem); font-weight: 200; font-variant-numeric: tabular-nums; margin-top: 2vh; margin-bottom: 5vh; letter-spacing: 2px; width: 100%; text-align: center; }
+        .flip-container { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; margin-top: 2vh; margin-bottom: 5vh; }
+        .flip-leaf { display: flex; justify-content: center; align-items: center; background-color: #151515; border: 2px solid #222; border-radius: 12px; padding: 12px 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.8), inset 0 2px 0 rgba(255,255,255,0.05); font-size: clamp(3rem, 12vw, 4.5rem); font-weight: 300; font-variant-numeric: tabular-nums; min-width: 65px; transform-origin: center center; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .flip-colon { font-size: clamp(2rem, 8vw, 3rem); color: #555; padding-bottom: 8px; }
+        .flip-anim { animation: leafFlip 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+        @keyframes leafFlip { 0% { transform: perspective(400px) rotateX(-90deg); opacity: 0.5; } 100% { transform: perspective(400px) rotateX(0deg); opacity: 1; } }
+        .controls { display: flex; width: 85%; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn { width: clamp(75px, 20vw, 90px); height: clamp(75px, 20vw, 90px); border-radius: 50%; border: none; font-size: clamp(15px, 4vw, 18px); cursor: pointer; transition: all 0.2s ease; font-weight: 500; display: flex; justify-content: center; align-items: center; }
+        .btn-start { background-color: #1a3d1f; color: #4cd964; border: 2px solid #0f2613; }
+        .btn-stop { background-color: #3d1a1a; color: #ff3b30; border: 2px solid #260f0f; }
+        .btn-reset { background-color: #333; color: #fff; border: 2px solid #1a1a1a; }
+        .btn:active { opacity: 0.6; transform: scale(0.95); }
+        .laps-container { width: 85%; flex: 1; overflow-y: auto; border-top: 1px solid #333; padding-top: 10px; -ms-overflow-style: none; scrollbar-width: none; }
+        .laps-container::-webkit-scrollbar { display: none; }
+        .laps-list { list-style: none; padding: 0; margin: 0; width: 100%; }
+        .lap-item { display: flex; justify-content: space-between; padding: 12px 5px; border-bottom: 1px solid #222; font-size: 16px; color: #fff; }
+        .lap-number { color: #888; }
+        .todo-content { width: 100%; padding: 0 25px; box-sizing: border-box; flex: 1; display: flex; flex-direction: column; }
+        .todo-header { font-size: 24px; font-weight: bold; margin-bottom: 20px; color: #d4af37; text-align: center; }
+        .todo-input-area { display: flex; gap: 10px; margin-bottom: 25px; }
+        .todo-input { flex: 1; background-color: #1a1a1a; border: 1px solid #333; color: #fff; padding: 15px; border-radius: 10px; font-size: 16px; outline: none; }
+        .todo-input:focus { border-color: #d4af37; }
+        .todo-add-btn { background-color: #d4af37; color: #000; border: none; border-radius: 10px; padding: 0 20px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .todo-add-btn:active { transform: scale(0.95); }
+        .todo-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; flex: 1; margin-bottom: 20px; }
+        .todo-item { background-color: #1a1a1a; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #333; }
+        .todo-text { font-size: 16px; cursor: pointer; flex: 1; word-break: break-word; }
+        .completed .todo-text { text-decoration: line-through; color: #777; }
+        .completed { border-left-color: #4cd964; }
+        .todo-delete { background: none; border: none; color: #ff3b30; font-size: 20px; cursor: pointer; padding: 0 10px; }
+        .calc-content { width: 100%; padding: 0 25px; box-sizing: border-box; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 40px; }
+        .calc-display { font-size: 4.5rem; font-weight: 300; text-align: right; padding: 10px 5px; margin-bottom: 20px; word-wrap: break-word; font-variant-numeric: tabular-nums; min-height: 90px; }
+        .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; width: 100%; }
+        .calc-btn { background-color: #222; color: #fff; border: none; border-radius: 20px; font-size: 2rem; cursor: pointer; display: flex; justify-content: center; align-items: center; aspect-ratio: 1 / 1; }
+        .calc-btn:active { background-color: #444; transform: scale(0.95); }
+        .calc-btn.operator { background-color: #d4af37; color: #000; font-weight: bold; font-size: 2.2rem;}
+        .calc-btn.action { background-color: #333; color: #d4af37; } 
+        .calc-btn.zero { grid-column: span 2; border-radius: 40px; aspect-ratio: auto; justify-content: flex-start; padding-left: 35px; }
+        .stat-box { background: #1a1a1a; border-radius: 15px; padding: 18px; margin-bottom: 15px; font-size: 16px; border-left: 4px solid #d4af37; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .stat-box:active { background: #222; }
+        .setting-val { color: #d4af37; font-weight: bold; }
+        .timer-add-btn { background-color: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 10px; padding: 10px 15px; font-size: 16px; font-weight: bold; cursor: pointer; flex: 1; }
+        .timer-add-btn:active { background-color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="phone">
+    <div class="notch"></div>
+    <div id="homeScreen" class="screen home-screen active-screen">
+        <div id="splashText" class="splash-text">BRONEMETRE</div>
+        <div id="menuButtons" class="menu-buttons">
+            <button class="menu-btn" onclick="openScreen('stopwatchScreen')">Kronometre</button>
+            <button class="menu-btn timer" onclick="openScreen('timerScreen')">Zamanlayıcı</button>
+            <button class="menu-btn todo" onclick="openScreen('todoScreen')">Yapacaklarım</button>
+            <button class="menu-btn calc" onclick="openScreen('calcScreen')">Hesap Makinesi</button>
+            <button class="menu-btn settings" onclick="openScreen('settingsScreen')">⚙️ Ayarlar</button>
+        </div>
+    </div>
+
+    <div id="stopwatchScreen" class="screen">
+        <div class="top-bar"><button class="back-btn" onclick="openScreen('homeScreen')">◀ Geri</button></div>
+        <div class="stopwatch-content">
+            <div class="todo-header" style="color: #4cd964;">Kronometre</div>
+            <div class="time-display" id="display">00:00:00</div>
+            <div class="controls">
+                <button class="btn btn-reset" id="leftBtn" onclick="handleLeftButton()">Sıfırla</button>
+                <button class="btn btn-start" id="actionBtn" onclick="toggleTimer()">Başla</button>
+            </div>
+            <div class="laps-container" id="lapsContainer"><ul class="laps-list" id="lapsList"></ul></div>
+        </div>
+    </div>
+
+    <div id="timerScreen" class="screen">
+        <div class="top-bar"><button class="back-btn" onclick="openScreen('homeScreen')">◀ Geri</button></div>
+        <div class="stopwatch-content">
+            <div class="todo-header" style="color: #4ca1d9;">Zamanlayıcı</div>
+            <div class="flip-container" id="timerDisplay"></div>
+            <div style="display: flex; gap: 10px; width: 85%; margin-bottom: 30px;">
+                <button class="timer-add-btn" onclick="addTimerTime(-1)" style="color: #ff3b30;">-1 Dk</button>
+                <button class="timer-add-btn" onclick="addTimerTime(1)">+1 Dk</button>
+                <button class="timer-add-btn" onclick="addTimerTime(5)">+5 Dk</button>
+            </div>
+            <div class="controls">
+                <button class="btn btn-reset" onclick="resetTimerMode()">Sıfırla</button>
+                <button class="btn btn-start" id="timerActionBtn" onclick="toggleTimerMode()">Başla</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="todoScreen" class="screen">
+        <div class="top-bar"><button class="back-btn" onclick="openScreen('homeScreen')">◀ Geri</button></div>
+        <div class="todo-content">
+            <div class="todo-header">Günlük Plan</div>
+            <div class="todo-input-area">
+                <input type="text" id="todoInput" class="todo-input" placeholder="Yeni görev ekle...">
+                <button class="todo-add-btn" onclick="addTask()">Ekle</button>
+            </div>
+            <ul id="todoList" class="todo-list"></ul>
+        </div>
+    </div>
+
+    <div id="calcScreen" class="screen">
+        <div class="top-bar"><button class="back-btn" onclick="openScreen('homeScreen')">◀ Geri</button></div>
+        <div class="calc-content">
+            <div class="calc-display" id="calcDisplay">0</div>
+            <div class="calc-keys">
+                <button class="calc-btn action" style="grid-column: span 2; aspect-ratio: auto; border-radius: 40px;" onclick="calcClear()">C</button>
+                <button class="calc-btn action" onclick="calcBackspace()">⌫</button>
+                <button class="calc-btn operator" onclick="calcOperator('/')">÷</button>
+                <button class="calc-btn" onclick="calcInput('7')">7</button>
+                <button class="calc-btn" onclick="calcInput('8')">8</button>
+                <button class="calc-btn" onclick="calcInput('9')">9</button>
+                <button class="calc-btn operator" onclick="calcOperator('*')">×</button>
+                <button class="calc-btn" onclick="calcInput('4')">4</button>
+                <button class="calc-btn" onclick="calcInput('5')">5</button>
+                <button class="calc-btn" onclick="calcInput('6')">6</button>
+                <button class="calc-btn operator" onclick="calcOperator('-')">−</button>
+                <button class="calc-btn" onclick="calcInput('1')">1</button>
+                <button class="calc-btn" onclick="calcInput('2')">2</button>
+                <button class="calc-btn" onclick="calcInput('3')">3</button>
+                <button class="calc-btn operator" onclick="calcOperator('+')">+</button>
+                <button class="calc-btn zero" onclick="calcInput('0')">0</button>
+                <button class="calc-btn" onclick="calcInput('.')">,</button>
+                <button class="calc-btn operator" onclick="calcOperator('=')">=</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsScreen" class="screen">
+        <div class="top-bar"><button class="back-btn" onclick="openScreen('homeScreen')">◀ Geri</button></div>
+        <div class="todo-content">
+            <div class="todo-header">⚙️ Ayarlar</div>
+            <div class="stat-box" onclick="toggleSetting('sound')">
+                <span>🔊 Sesler & Tıklama</span>
+                <span id="setSound" class="setting-val">Açık</span>
+            </div>
+            <div class="stat-box" onclick="toggleSetting('wakelock')">
+                <span>⏱️ Ekranı Açık Tut</span>
+                <span id="setWake" class="setting-val">Kapalı</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    setTimeout(() => {
+        document.getElementById('splashText').style.display = 'none';
+        const menuBtns = document.getElementById('menuButtons');
+        menuBtns.style.display = 'flex';
+        setTimeout(() => { menuBtns.style.opacity = '1'; }, 50);
+    }, 4000); 
+
+    let isSoundEnabled = localStorage.getItem('brone_sound') !== 'false'; 
+    let isWakeEnabled = localStorage.getItem('brone_wake') === 'true';    
+    let wakeLock = null;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function beep(freq, duration, vol = 0.03) {
+        if(!isSoundEnabled) return; 
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.value = freq;
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            gain.gain.value = vol; osc.start();
+            setTimeout(() => { osc.stop(); }, duration);
+        } catch(e){}
+    }
+
+    function uiClick() { beep(350, 15, 0.01); }
+
+    function openScreen(screenId) {
+        uiClick();
+        document.querySelectorAll('.screen').forEach(screen => { screen.classList.remove('active-screen'); });
+        document.getElementById(screenId).classList.add('active-screen');
+    }
+
+    function updateSettingsUI() {
+        const c_on = '#4cd964', c_off = '#777';
+        document.getElementById('setSound').textContent = isSoundEnabled ? 'Açık' : 'Kapalı';
+        document.getElementById('setSound').style.color = isSoundEnabled ? c_on : c_off;
+        document.getElementById('setWake').textContent = isWakeEnabled ? 'Açık' : 'Kapalı';
+        document.getElementById('setWake').style.color = isWakeEnabled ? c_on : c_off;
+    }
+
+    async function toggleSetting(type) {
+        uiClick();
+        if (type === 'sound') {
+            isSoundEnabled = !isSoundEnabled; localStorage.setItem('brone_sound', isSoundEnabled);
+            if(isSoundEnabled) beep(600, 50);
+        } else if (type === 'wakelock') {
+            isWakeEnabled = !isWakeEnabled; localStorage.setItem('brone_wake', isWakeEnabled);
+            if (isWakeEnabled) await requestWakeLock(); else releaseWakeLock();
+        }
+        updateSettingsUI();
+    }
+
+    async function requestWakeLock() { if ('wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {} } }
+    function releaseWakeLock() { if (wakeLock !== null) { wakeLock.release().then(() => wakeLock = null); } }
+    document.addEventListener('visibilitychange', async () => { if (isWakeEnabled && document.visibilityState === 'visible') await requestWakeLock(); });
+    updateSettingsUI();
+    if(isWakeEnabled) requestWakeLock();
+
+    let timerDuration = 0, timerTarget = 0, timerIntervalMode, isTimerRunning = false;
+    const timerDisplay = document.getElementById('timerDisplay'), timerActionBtn = document.getElementById('timerActionBtn');
+    let lastH = "00", lastM = "00", lastS = "00";
+
+    function renderInitialTimer() { timerDisplay.innerHTML = `<div class="flip-leaf" id="t-m">00</div><div class="flip-colon">:</div><div class="flip-leaf" id="t-s">00</div>`; }
+    renderInitialTimer();
+
+    function updateLeaf(id, newVal, oldVal) {
+        if(newVal !== oldVal) {
+            let el = document.getElementById(id);
+            if(el) { el.innerText = newVal; el.classList.remove('flip-anim'); void el.offsetWidth; el.classList.add('flip-anim'); }
+            return newVal;
+        } return oldVal;
+    }
+
+    function updateTimerUI() { 
+        let ms = timerDuration < 0 ? 0 : timerDuration;
+        let totalSec = Math.floor(ms / 1000);
+        let h = Math.floor(totalSec / 3600).toString().padStart(2, '0');
+        let m = Math.floor((totalSec % 3600) / 60).toString().padStart(2, '0');
+        let s = (totalSec % 60).toString().padStart(2, '0');
+
+        let currentH_exists = document.getElementById('t-h') !== null;
+        let needH = h !== "00";
+
+        if(needH !== currentH_exists) {
+             if(needH) timerDisplay.innerHTML = `<div class="flip-leaf" id="t-h">${h}</div><div class="flip-colon">:</div><div class="flip-leaf" id="t-m">${m}</div><div class="flip-colon">:</div><div class="flip-leaf" id="t-s">${s}</div>`;
+             else timerDisplay.innerHTML = `<div class="flip-leaf" id="t-m">${m}</div><div class="flip-colon">:</div><div class="flip-leaf" id="t-s">${s}</div>`;
+             lastH = h; lastM = m; lastS = s; return; 
+        }
+        if(needH) lastH = updateLeaf('t-h', h, lastH);
+        lastM = updateLeaf('t-m', m, lastM);
+        lastS = updateLeaf('t-s', s, lastS);
+    }
+
+    function addTimerTime(mins) {
+        uiClick();
+        if (!isTimerRunning) { timerDuration += mins * 60000; if (timerDuration < 0) timerDuration = 0; updateTimerUI(); }
+    }
+
+    function toggleTimerMode() {
+        if (timerDuration <= 0 && !isTimerRunning) { uiClick(); return; }
+        if (isTimerRunning) {
+            clearInterval(timerIntervalMode); isTimerRunning = false; timerActionBtn.textContent = "Başla"; timerActionBtn.className = "btn btn-start"; uiClick();
+        } else {
+            timerTarget = Date.now() + timerDuration;
+            timerIntervalMode = setInterval(() => {
+                timerDuration = timerTarget - Date.now();
+                if (timerDuration <= 0) {
+                    timerDuration = 0; clearInterval(timerIntervalMode); isTimerRunning = false;
+                    timerActionBtn.textContent = "Başla"; timerActionBtn.className = "btn btn-start"; updateTimerUI(); playAlarm(); 
+                } else { updateTimerUI(); }
+            }, 100);
+            isTimerRunning = true; timerActionBtn.textContent = "Durdur"; timerActionBtn.className = "btn btn-stop"; beep(650, 60);
+        }
+    }
+
+    function resetTimerMode() {
+        uiClick(); clearInterval(timerIntervalMode); isTimerRunning = false; timerDuration = 0; updateTimerUI(); timerActionBtn.textContent = "Başla"; timerActionBtn.className = "btn btn-start";
+    }
+
+    function playAlarm() {
+        if(isSoundEnabled) { let i = 0; let alarmInt = setInterval(() => { beep(800, 200, 0.05); i++; if(i >= 5) clearInterval(alarmInt); }, 400); }
+    }
+
+    let startTime = parseInt(localStorage.getItem('brone_startTime')) || 0, elapsedTime = parseInt(localStorage.getItem('brone_elapsedTime')) || 0;
+    let isRunning = localStorage.getItem('brone_isRunning') === 'true', laps = JSON.parse(localStorage.getItem('brone_laps')) || [];
+    const display = document.getElementById('display'), actionBtn = document.getElementById('actionBtn'), leftBtn = document.getElementById('leftBtn'), lapsList = document.getElementById('lapsList');
+
+    function formatTime(time) {
+        let totalSeconds = Math.floor(time / 1000);
+        let h = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+        let m = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+        let s = (totalSeconds % 60).toString().padStart(2, '0');
+        return `${h}:${m}:${s}`;
+    }
+
+    function updateDisplay() { elapsedTime = Date.now() - startTime; display.textContent = formatTime(elapsedTime); }
+
+    function toggleTimer() {
+        if (isRunning) {
+            clearInterval(timerInterval); isRunning = false; localStorage.setItem('brone_isRunning', 'false'); localStorage.setItem('brone_elapsedTime', elapsedTime.toString());
+            actionBtn.textContent = "Başla"; actionBtn.className = "btn btn-start"; leftBtn.textContent = "Sıfırla"; beep(420, 80);
+        } else {
+            startTime = Date.now() - elapsedTime; localStorage.setItem('brone_startTime', startTime.toString()); localStorage.setItem('brone_isRunning', 'true');
+            timerInterval = setInterval(updateDisplay, 100); isRunning = true; actionBtn.textContent = "Durdur"; actionBtn.className = "btn btn-stop"; leftBtn.textContent = "Tur"; beep(650, 60);
+        }
+    }
+
+    function handleLeftButton() {
+        if (isRunning) {
+            const currentLapTime = elapsedTime, previousLapTime = laps.length > 0 ? laps[0].totalTime : 0; 
+            laps.unshift({ lapNumber: laps.length + 1, lapDuration: currentLapTime - previousLapTime, totalTime: currentLapTime });
+            localStorage.setItem('brone_laps', JSON.stringify(laps)); renderLaps();
+        } else {
+            uiClick(); elapsedTime = 0; startTime = 0; laps = [];
+            localStorage.setItem('brone_elapsedTime', '0'); localStorage.setItem('brone_startTime', '0'); localStorage.setItem('brone_laps', JSON.stringify([]));
+            display.textContent = "00:00:00"; renderLaps();
+        }
+    }
+
+    function renderLaps() {
+        lapsList.innerHTML = '';
+        laps.forEach(lap => {
+            const li = document.createElement('li'); li.className = 'lap-item'; li.innerHTML = `<span class="lap-number">Tur ${lap.lapNumber}</span> <span>${formatTime(lap.lapDuration)}</span>`; lapsList.appendChild(li);
+        });
+    }
+
+    if (isRunning) { timerInterval = setInterval(updateDisplay, 100); actionBtn.textContent = "Durdur"; actionBtn.className = "btn btn-stop"; leftBtn.textContent = "Tur"; } else { display.textContent = formatTime(elapsedTime); }
+    renderLaps();
+
+    const todoInput = document.getElementById('todoInput'), todoList = document.getElementById('todoList');
+    let todos = JSON.parse(localStorage.getItem('bronemetre_gorevler')) || [];
+
+    function renderTodos() {
+        todoList.innerHTML = '';
+        todos.forEach((todo, index) => {
+            const li = document.createElement('li'); li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+            li.innerHTML = `<span class="todo-text" onclick="toggleTask(${index})">${todo.text}</span><button class="todo-delete" onclick="deleteTask(${index})">×</button>`; todoList.appendChild(li);
+        });
+    }
+    function saveTodos() { localStorage.setItem('bronemetre_gorevler', JSON.stringify(todos)); }
+    todoInput.addEventListener("keypress", function(event) { if (event.key === "Enter") { event.preventDefault(); addTask(); } });
+    function addTask() { const taskText = todoInput.value.trim(); if (taskText !== "") { todos.push({ text: taskText, completed: false }); saveTodos(); renderTodos(); todoInput.value = ""; uiClick(); } }
+    function toggleTask(index) { todos[index].completed = !todos[index].completed; saveTodos(); renderTodos(); uiClick(); }
+    function deleteTask(index) { todos.splice(index, 1); saveTodos(); renderTodos(); uiClick(); }
+    renderTodos();
+
+    let calcValue = '0', firstOperand = null, waitingForSecond = false, currentOperator = null, calcExpression = '';
+    const calcDisplay = document.getElementById('calcDisplay');
+    function updateCalcDisplay() { let shown = calcExpression ? (waitingForSecond ? calcExpression : (calcExpression + ' ' + calcValue)) : calcValue; calcDisplay.textContent = shown.length > 18 ? shown.substring(0,18) : shown; }
+    function calcInput(digit) { uiClick(); if (waitingForSecond) { calcValue = digit === '.' ? '0.' : digit; waitingForSecond = false; } else { calcValue = (digit === '.') ? (calcValue.includes('.') ? calcValue : calcValue + '.') : (calcValue === '0' ? digit : calcValue + digit); } updateCalcDisplay(); }
+    function calcOperator(nextOperator) { uiClick(); const inputValue = parseFloat(calcValue); if (currentOperator && waitingForSecond && nextOperator !== '=')  { currentOperator = nextOperator; return; } if (firstOperand == null && !isNaN(inputValue)) { firstOperand = inputValue; } else if (currentOperator) { const result = calculate(firstOperand, inputValue, currentOperator); calcValue = `${parseFloat(result.toFixed(7))}`; firstOperand = result; } waitingForSecond = true; currentOperator = nextOperator === '=' ? null : nextOperator; calcExpression = nextOperator !== '=' ? firstOperand + ' ' + ({'+':'+','-':'−','*':'×','/':'÷'}[nextOperator] || nextOperator) : ''; updateCalcDisplay(); }
+    function calculate(first, second, op) { if (op === '+') return first + second; if (op === '-') return first - second; if (op === '*') return first * second; if (op === '/') return second === 0 ? 'Hata' : first / second; return second; }
+    function calcClear() { uiClick(); calcValue = '0'; firstOperand = null; waitingForSecond = false; currentOperator = null; calcExpression=''; updateCalcDisplay(); }
+    function calcBackspace() { uiClick(); if(waitingForSecond) return; calcValue = calcValue.length > 1 ? calcValue.slice(0,-1) : '0'; updateCalcDisplay(); }
+    
+    // --- PWA SERVICE WORKER KAYDI (Aşağıdaki adıma hazırlık) ---
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW Hatası:', err));
+        });
+    }
+</script>
+
+</body>
+</html>
